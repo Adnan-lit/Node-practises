@@ -5,14 +5,29 @@ const postModel = require('./models/post');
 const bcrypt = require('bcrypt')
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const path = require('path');
+const upload = require("./config/multerconfig");
 
 app.set('view engine', 'ejs');
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(express.static(path.join(__dirname, "public")));
 
 app.get('/', (req, res)=>{
     res.render('index');
+})
+
+app.get("/profile/upload", (req, res)=>{
+    res.render("fileUp");
+})
+
+app.post("/upload", isLoggedIn, upload.single("image"), async (req, res) =>{
+    let user = await userModel.findOne({email: req.user.email});
+    user.profilepic = req.file.filename;
+    await user.save();
+    res.redirect("/profile");
 })
 
 app.post('/register', async (req, res)=>{
@@ -111,6 +126,13 @@ app.get('/logout', (req, res)=>{
     res.render("login");
 })
 
+// app.get("/test", (req, res) => {
+//     res.render("fileUp");
+// })
+
+// app.post("/upload", upload.single("image"), (req, res)=>{
+//     console.log(req.file);
+// })
 
 function isLoggedIn(req, res, next){
     if(req.cookies.token === "") res.send("You must be logged in");
